@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Unity Text Color Tool By Child</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #111;
+      color: #eee;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .colors {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .color-button, #setCustomColor {
+      width: 40px;
+      height: 40px;
+      border: none;
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    #customColor {
+      height: 40px;
+    }
+    textarea, div[contenteditable] {
+      width: 100%;
+      height: 150px;
+      background-color: #222;
+      color: #fff;
+      border: 1px solid #555;
+      padding: 10px;
+      font-family: monospace;
+      font-size: 14px;
+      white-space: pre-wrap;
+      overflow-y: auto;
+    }
+    pre {
+      background-color: #222;
+      color: #0f0;
+      padding: 10px;
+      white-space: pre-wrap;
+    }
+    button {
+      margin-top: 10px;
+    }
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .label {
+      font-weight: bold;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h2>Unity Text Color Tool By Child</h2>
+  <p><strong>Instructions:</strong> Click The Color You Want And Then Highlight The Text You Want To Be That Color (then click off ofc),                                 When Your Done, Click "Copy Output"!    |    If there is an issue with updating the color, just refresh!</p>
+
+  <div style="display: flex; gap: 20px;">
+    <div class="colors">
+      <button class="color-button" style="background-color: red" data-color="red"></button>
+      <button class="color-button" style="background-color: blue" data-color="blue"></button>
+      <button class="color-button" style="background-color: green" data-color="green"></button>
+      <button class="color-button" style="background-color: yellow" data-color="yellow"></button>
+      <button class="color-button" style="background-color: orange" data-color="orange"></button>
+      <button class="color-button" style="background-color: white" data-color="white"></button>
+      <button class="color-button" style="background-color: black" data-color="black"></button>
+      <input type="color" id="customColor">
+      <button id="setCustomColor">Use Custom Color</button>
+    </div>
+
+    <div style="flex: 1;" class="section">
+      <div class="label">1: Type/Paste Here</div>
+      <textarea id="textInput" placeholder="Type or paste text here..."></textarea>
+
+      <div class="label">2: Edit</div>
+      <div id="editText" contenteditable="true"></div>
+
+      <div class="label">3: Output</div>
+      <pre id="output"></pre>
+      <button onclick="copyOutput()">Copy Output</button>
+    </div>
+  </div>
+
+  <script>
+    let currentColor = "red";
+
+    const textInput = document.getElementById("textInput");
+    const editText = document.getElementById("editText");
+    const output = document.getElementById("output");
+
+    document.querySelectorAll(".color-button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        currentColor = btn.dataset.color;
+      });
+    });
+
+    document.getElementById("setCustomColor").addEventListener("click", () => {
+      currentColor = document.getElementById("customColor").value;
+    });
+
+    textInput.addEventListener("input", () => {
+      editText.innerText = textInput.value;
+      updateOutput();
+    });
+
+    editText.addEventListener("mouseup", () => {
+      const selection = window.getSelection();
+      if (!selection.rangeCount) return;
+      const range = selection.getRangeAt(0);
+      if (!editText.contains(range.commonAncestorContainer)) return;
+      if (selection.toString().length === 0) return;
+
+      const span = document.createElement("span");
+      span.setAttribute("contenteditable", "true");
+      span.style.color = currentColor;
+      span.textContent = range.toString();
+
+      range.deleteContents();
+      range.insertNode(span);
+
+      selection.removeAllRanges();
+      const newRange = document.createRange();
+      newRange.selectNodeContents(span);
+      newRange.collapse(false);
+      selection.addRange(newRange);
+
+      updateOutput();
+    });
+
+    function updateOutput() {
+      let result = '';
+      editText.childNodes.forEach(node => {
+        if (node.nodeType === Node.TEXT_NODE) {
+          result += node.textContent;
+        } else if (node.nodeType === Node.ELEMENT_NODE && node.tagName === "SPAN") {
+          const unityColor = formatUnityColor(node.style.color);
+          result += `<color=${unityColor}>${node.textContent}</color>`;
+        }
+      });
+      output.textContent = result;
+    }
+
+    function formatUnityColor(cssColor) {
+      const ctx = document.createElement("canvas").getContext("2d");
+      ctx.fillStyle = cssColor;
+      const computed = ctx.fillStyle;
+      const hex = computed.match(/^#([a-fA-F0-9]{6})$/);
+      return hex ? `#${hex[1]}` : computed;
+    }
+
+    function copyOutput() {
+      navigator.clipboard.writeText(output.textContent);
+      alert("Copied to clipboard!");
+    }
+  </script>
+</body>
+</html>
